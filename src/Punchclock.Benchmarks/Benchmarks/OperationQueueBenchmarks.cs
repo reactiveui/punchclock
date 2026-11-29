@@ -46,28 +46,6 @@ public class OperationQueueBenchmarks : IDisposable
     /// <summary>The queue under test.</summary>
     private OperationQueue? _queue;
 
-    /// <summary>Benchmarks random priority tie-breaking overhead with a deterministic seed.</summary>
-    /// <returns>Task for async operation.</returns>
-    [Benchmark(Description = "50 operations with random tie-breaking")]
-    public static async Task RandomPriorityTieBreakingAsync()
-    {
-        using var randomQueue = new OperationQueue(
-            maximumConcurrent: 4,
-            randomizeEqualPriority: true,
-            seed: 42);
-
-        var tasks = new Task<int>[RandomizedOperationCount];
-        for (var i = 0; i < RandomizedOperationCount; i++)
-        {
-            var capturedI = i;
-            tasks[i] = randomQueue.Enqueue(
-                priority: 1, // Same priority for all - triggers randomization
-                asyncOperation: () => Task.FromResult(capturedI));
-        }
-
-        await Task.WhenAll(tasks);
-    }
-
     /// <summary>Setup method called before each benchmark.</summary>
     [GlobalSetup]
     public void Setup() => _queue = new(maximumConcurrent: 4);
@@ -168,6 +146,28 @@ public class OperationQueueBenchmarks : IDisposable
                     priority: 1,
                     asyncOperation: () => Task.FromResult(capturedI));
             }
+        }
+
+        await Task.WhenAll(tasks);
+    }
+
+    /// <summary>Benchmarks random priority tie-breaking overhead with a deterministic seed.</summary>
+    /// <returns>Task for async operation.</returns>
+    [Benchmark(Description = "50 operations with random tie-breaking")]
+    public async Task RandomPriorityTieBreakingAsync()
+    {
+        using var randomQueue = new OperationQueue(
+            maximumConcurrent: 4,
+            randomizeEqualPriority: true,
+            seed: 42);
+
+        var tasks = new Task<int>[RandomizedOperationCount];
+        for (var i = 0; i < RandomizedOperationCount; i++)
+        {
+            var capturedI = i;
+            tasks[i] = randomQueue.Enqueue(
+                priority: 1, // Same priority for all - triggers randomization
+                asyncOperation: () => Task.FromResult(capturedI));
         }
 
         await Task.WhenAll(tasks);
