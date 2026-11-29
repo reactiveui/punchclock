@@ -31,6 +31,7 @@ namespace Punchclock;
 /// item can run at the same time as a "foo" item.
 /// </para>
 /// </summary>
+[DebuggerDisplay("OperationQueue: Active = {_activeCount}, Maximum = {_maximumConcurrent}")]
 public class OperationQueue : IDisposable
 {
     /// <summary>The default maximum number of concurrent operations.</summary>
@@ -84,8 +85,8 @@ public class OperationQueue : IDisposable
     /// <summary>Number of currently active operations.</summary>
     private int _activeCount;
 
-    /// <summary>Tracks whether this instance has been disposed.</summary>
-    private bool _isDisposed;
+    /// <summary>Latch that is set to one by the first disposal.</summary>
+    private int _isDisposed;
 
     /// <summary>Observable that signals when shutdown is complete. Null until <see cref="ShutdownQueue"/> is called.</summary>
     private ReplaySignal<Unit>? _shutdownObs;
@@ -152,6 +153,8 @@ public class OperationQueue : IDisposable
     /// <param name="cancel">An observable which if signalled, the operation will be cancelled.</param>
     /// <param name="asyncCalculationFunc">The async method to execute when scheduled.</param>
     /// <returns>An observable that produces the result of the async calculation.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="cancel"/> or <paramref name="asyncCalculationFunc"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The queue has started shutting down.</exception>
     public IObservable<T> EnqueueObservableOperation<T, TDontCare>(int priority, string key, IObservable<TDontCare> cancel, Func<IObservable<T>> asyncCalculationFunc)
     {
         ArgumentExceptionHelper.ThrowIfNull(cancel);
@@ -207,6 +210,7 @@ public class OperationQueue : IDisposable
     /// <param name="key">Items with the same key will be run in order. Pass null or <see cref="DefaultKey"/> for non-keyed operations.</param>
     /// <param name="asyncCalculationFunc">The async method to execute when scheduled.</param>
     /// <returns>An observable that produces the result of the async calculation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<T> EnqueueObservableOperation<T>(int priority, string key, Func<IObservable<T>> asyncCalculationFunc) =>
         EnqueueObservableOperation(priority, key, Signal.Silent<Unit>(), asyncCalculationFunc);
 
@@ -215,6 +219,7 @@ public class OperationQueue : IDisposable
     /// <param name="priority">Higher priorities run before lower ones.</param>
     /// <param name="asyncCalculationFunc">The async method to execute when scheduled.</param>
     /// <returns>An observable that produces the result of the async calculation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<T> EnqueueObservableOperation<T>(int priority, Func<IObservable<T>> asyncCalculationFunc) =>
         EnqueueObservableOperation(priority, DefaultKey, Signal.Silent<Unit>(), asyncCalculationFunc);
 
@@ -306,28 +311,23 @@ public class OperationQueue : IDisposable
     /// <param name="isDisposing">If we are disposing managed resources.</param>
     protected virtual void Dispose(bool isDisposing)
     {
-        if (_isDisposed)
+        if (Interlocked.Exchange(ref _isDisposed, 1) != 0 || !isDisposing)
         {
             return;
         }
 
-        if (isDisposing)
+        KeyedOperation[] pending;
+        lock (_gate)
         {
-            KeyedOperation[] pending;
-            lock (_gate)
-            {
-                pending = _pendingOperations.DequeueAll();
-            }
-
-            foreach (var operation in pending)
-            {
-                operation.Dispose();
-            }
-
-            _shutdownObs?.Dispose();
+            pending = _pendingOperations.DequeueAll();
         }
 
-        _isDisposed = true;
+        foreach (var operation in pending)
+        {
+            operation.Dispose();
+        }
+
+        _shutdownObs?.Dispose();
     }
 
     /// <summary>Schedules pending operations that have capacity to run.</summary>

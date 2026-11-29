@@ -31,6 +31,7 @@ internal static class Program
 
     /// <summary>Runs a local save and lookup with each queue configuration.</summary>
     /// <returns>Completion after verifying the stored profile and draining each queue.</returns>
+    /// <exception cref="InvalidOperationException">The stored profile is wrong.</exception>
     private static async Task SaveWithQueueOptionsAsync()
     {
         Func<OperationQueue>[] configurations =
@@ -67,6 +68,7 @@ internal static class Program
     /// <param name="queue">The single-slot queue.</param>
     /// <param name="token">Cancels the foreground request or the wait.</param>
     /// <returns>Completion after the order is checked.</returns>
+    /// <exception cref="InvalidOperationException">The foreground request did not run first.</exception>
     private static async Task ScheduleByPriorityAsync(OperationQueue queue, CancellationToken token)
     {
         const string Index = "index";
@@ -108,6 +110,7 @@ internal static class Program
     /// <param name="queue">The queue shared by both edits.</param>
     /// <param name="token">Cancels the save or the wait.</param>
     /// <returns>Completion after both edits and a cancelled operation are checked.</returns>
+    /// <exception cref="InvalidOperationException">The edits did not serialize or the cancelled edit ran.</exception>
     private static async Task SerializeEditsAsync(OperationQueue queue, CancellationToken token)
     {
         const int Slots = 2;
@@ -138,6 +141,7 @@ internal static class Program
     /// <param name="queue">The queue shared by the previews.</param>
     /// <param name="token">Cancels waiting for the visible preview.</param>
     /// <returns>Completion after checking which preview ran.</returns>
+    /// <exception cref="InvalidOperationException">The closed preview ran.</exception>
     private static async Task LoadPreviewAsync(OperationQueue queue, CancellationToken token)
     {
         using var closed = new PreviewClosed();

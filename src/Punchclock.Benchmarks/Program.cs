@@ -11,8 +11,6 @@ public static class Program
 {
     /// <summary>Runs the benchmarks selected by the supplied command-line arguments.</summary>
     /// <param name="args">The command-line arguments supplied to BenchmarkDotNet.</param>
-    public static void Main(string[] args)
-    {
-        BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
-    }
+    public static void Main(string[] args) =>
+        _ = BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
 }

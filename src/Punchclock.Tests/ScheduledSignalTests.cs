@@ -287,6 +287,7 @@ public class ScheduledSignalTests
 
         /// <summary>Called when the observer receives a new value.</summary>
         /// <param name="value">The value received by the observer.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
 
         /// <summary>Called when the observer has completed.</summary>

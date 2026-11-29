@@ -20,42 +20,66 @@ namespace Punchclock.Benchmarks;
 [SimpleJob(RuntimeMoniker.Net10_0, warmupCount: 3, iterationCount: 10)]
 [SimpleJob(RuntimeMoniker.NativeAot10_0, id: nameof(RuntimeMoniker.NativeAot10_0), warmupCount: 3, iterationCount: 10)]
 [MarkdownExporterAttribute.GitHub]
-public class OperationQueueBenchmarks
+public class OperationQueueBenchmarks : IDisposable
 {
+    /// <summary>The number of operations in the mixed priority benchmark.</summary>
     private const int MixedPriorityOperationCount = 100;
 
+    /// <summary>The number of distinct priorities used by the mixed priority benchmark.</summary>
     private const int PriorityLevelCount = 10;
 
+    /// <summary>The number of operations in the serialized benchmark.</summary>
     private const int SerializedOperationCount = 50;
 
+    /// <summary>The number of operations in the parallel benchmark.</summary>
     private const int ParallelOperationCount = 100;
 
+    /// <summary>The number of operations in the observable benchmark.</summary>
     private const int ObservableOperationCount = 10;
 
+    /// <summary>The number of operations queued while paused.</summary>
     private const int PausedOperationCount = 20;
 
+    /// <summary>The number of operations in the random tie-breaking benchmark.</summary>
     private const int RandomizedOperationCount = 50;
 
+    /// <summary>The queue under test.</summary>
     private OperationQueue? _queue;
+
+    /// <summary>Benchmarks random priority tie-breaking overhead with a deterministic seed.</summary>
+    /// <returns>Task for async operation.</returns>
+    [Benchmark(Description = "50 operations with random tie-breaking")]
+    public static async Task RandomPriorityTieBreakingAsync()
+    {
+        using var randomQueue = new OperationQueue(
+            maximumConcurrent: 4,
+            randomizeEqualPriority: true,
+            seed: 42);
+
+        var tasks = new Task<int>[RandomizedOperationCount];
+        for (var i = 0; i < RandomizedOperationCount; i++)
+        {
+            var capturedI = i;
+            tasks[i] = randomQueue.Enqueue(
+                priority: 1, // Same priority for all - triggers randomization
+                asyncOperation: () => Task.FromResult(capturedI));
+        }
+
+        await Task.WhenAll(tasks);
+    }
 
     /// <summary>Setup method called before each benchmark.</summary>
     [GlobalSetup]
-    public void Setup()
+    public void Setup() => _queue = new(maximumConcurrent: 4);
+
+    /// <inheritdoc />
+    public void Dispose()
     {
-        _queue = new(maximumConcurrent: 4);
+        Dispose(true);
+        GC.SuppressFinalize(this);
     }
 
-    /// <summary>Cleanup method called after each benchmark.</summary>
-    [GlobalCleanup]
-    public void Cleanup()
-    {
-        _queue?.Dispose();
-    }
-
-    /// <summary>
-    /// Benchmark: Enqueue and execute 100 operations with varying priorities.
-    /// Tests priority queue ordering performance.
-    /// </summary>
+    /// <summary>Benchmark: Enqueue and execute 100 operations with varying priorities.</summary>
     /// <returns>Task for async operation.</returns>
     [Benchmark(Description = "100 operations with mixed priorities")]
     public async Task MixedPrioritiesAsync()
@@ -73,10 +97,7 @@ public class OperationQueueBenchmarks
         await Task.WhenAll(tasks);
     }
 
-    /// <summary>
-    /// Benchmark: Enqueue 50 operations with the same key (serialized execution).
-    /// Tests key-based serialization performance.
-    /// </summary>
+    /// <summary>Benchmark: Enqueue 50 operations with the same key (serialized execution).</summary>
     /// <returns>Task for async operation.</returns>
     [Benchmark(Description = "50 serialized operations (same key)")]
     public async Task SerializedOperationsAsync()
@@ -94,10 +115,7 @@ public class OperationQueueBenchmarks
         await Task.WhenAll(tasks);
     }
 
-    /// <summary>
-    /// Benchmark: Enqueue 100 operations with unique keys (parallel execution).
-    /// Tests concurrent execution performance.
-    /// </summary>
+    /// <summary>Benchmark: Enqueue 100 operations with unique keys (parallel execution).</summary>
     /// <returns>Task for async operation.</returns>
     [Benchmark(Baseline = true, Description = "100 parallel operations (unique keys)")]
     public async Task ParallelOperationsAsync()
@@ -133,50 +151,35 @@ public class OperationQueueBenchmarks
         await Task.WhenAll(tasks);
     }
 
-    /// <summary>
-    /// Benchmark: Pause and resume queue with pending operations.
-    /// Tests pause/resume overhead and ref-counting.
-    /// </summary>
+    /// <summary>Benchmark: Pause and resume queue with pending operations.</summary>
     /// <returns>Task for async operation.</returns>
     [Benchmark(Description = "Pause/resume with 20 operations")]
     public async Task PauseResumeOperationsAsync()
     {
-        using var pause = _queue!.PauseQueue();
-
         var tasks = new Task<int>[PausedOperationCount];
-        for (var i = 0; i < PausedOperationCount; i++)
-        {
-            var capturedI = i;
-            tasks[i] = _queue.Enqueue(
-                priority: 1,
-                asyncOperation: () => Task.FromResult(capturedI));
-        }
 
-        // Resume by disposing pause
-        pause.Dispose();
+        // Disposing the pause at the end of the block resumes the queue.
+        using (_queue!.PauseQueue())
+        {
+            for (var i = 0; i < PausedOperationCount; i++)
+            {
+                var capturedI = i;
+                tasks[i] = _queue.Enqueue(
+                    priority: 1,
+                    asyncOperation: () => Task.FromResult(capturedI));
+            }
+        }
 
         await Task.WhenAll(tasks);
     }
 
-    /// <summary>Benchmarks random priority tie-breaking overhead with a deterministic seed.</summary>
-    /// <returns>Task for async operation.</returns>
-    [Benchmark(Description = "50 operations with random tie-breaking")]
-    public async Task RandomPriorityTieBreakingAsync()
+    /// <summary>Releases the queue.</summary>
+    /// <param name="disposing">Whether managed resources are being released.</param>
+    protected virtual void Dispose(bool disposing)
     {
-        using var randomQueue = new OperationQueue(
-            maximumConcurrent: 4,
-            randomizeEqualPriority: true,
-            seed: 42);
-
-        var tasks = new Task<int>[RandomizedOperationCount];
-        for (var i = 0; i < RandomizedOperationCount; i++)
+        if (disposing)
         {
-            var capturedI = i;
-            tasks[i] = randomQueue.Enqueue(
-                priority: 1, // Same priority for all - triggers randomization
-                asyncOperation: () => Task.FromResult(capturedI));
+            _queue?.Dispose();
         }
-
-        await Task.WhenAll(tasks);
     }
 }

@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Linq;
+using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Jobs;
 using ReactiveUI.Primitives.Core;
@@ -23,28 +23,40 @@ namespace Punchclock.Benchmarks;
 [MarkdownExporterAttribute.GitHub]
 public class PriorityQueueBenchmark
 {
+    /// <summary>The item count of the small workload.</summary>
     private const int SmallItemCount = 16;
 
+    /// <summary>The item count of the medium workload.</summary>
     private const int MediumItemCount = 100;
 
+    /// <summary>The item count of the large workload.</summary>
     private const int LargeItemCount = 1000;
 
+    /// <summary>The multiplier that spreads generated priorities.</summary>
     private const int PriorityMultiplier = 31;
 
+    /// <summary>The offset added to generated priorities.</summary>
     private const int PriorityOffset = 42;
 
+    /// <summary>The exclusive upper bound of generated priorities.</summary>
     private const int PriorityRange = 100;
 
+    /// <summary>How often the small mixed workload dequeues.</summary>
     private const int SmallDequeueInterval = 4;
 
+    /// <summary>How often the medium mixed workload dequeues.</summary>
     private const int MediumDequeueInterval = 10;
 
+    /// <summary>How often the large mixed workload dequeues.</summary>
     private const int LargeDequeueInterval = 100;
 
+    /// <summary>The small workload data.</summary>
     private TestItem[] _smallData = null!;
 
+    /// <summary>The medium workload data.</summary>
     private TestItem[] _mediumData = null!;
 
+    /// <summary>The large workload data.</summary>
     private TestItem[] _largeData = null!;
 
     /// <summary>Setup method to generate test data before benchmarks run.</summary>
@@ -78,7 +90,7 @@ public class PriorityQueueBenchmark
             queue.Enqueue(_smallData[i]);
             if (i % SmallDequeueInterval == 0 && queue.Count > 0)
             {
-                queue.Dequeue();
+                _ = queue.Dequeue();
             }
         }
     }
@@ -105,7 +117,7 @@ public class PriorityQueueBenchmark
             queue.Enqueue(_mediumData[i]);
             if (i % MediumDequeueInterval == 0 && queue.Count > 0)
             {
-                queue.Dequeue();
+                _ = queue.Dequeue();
             }
         }
     }
@@ -132,20 +144,32 @@ public class PriorityQueueBenchmark
             queue.Enqueue(_largeData[i]);
             if (i % LargeDequeueInterval == 0 && queue.Count > 0)
             {
-                queue.Dequeue();
+                _ = queue.Dequeue();
             }
         }
     }
 
-    private static TestItem[] CreateData(int count) =>
-        Enumerable.Range(0, count)
-            .Select(static index => new TestItem(((index * PriorityMultiplier) + PriorityOffset) % PriorityRange))
-            .ToArray();
+    /// <summary>Creates a workload of items with spread priorities.</summary>
+    /// <param name="count">The number of items to create.</param>
+    /// <returns>The generated items.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static TestItem[] CreateData(int count)
+    {
+        var items = new TestItem[count];
+        for (var index = 0; index < count; index++)
+        {
+            items[index] = new(((index * PriorityMultiplier) + PriorityOffset) % PriorityRange);
+        }
+
+        return items;
+    }
 
     /// <summary>Test item for benchmarking.</summary>
     /// <param name="Priority">The priority value.</param>
     private sealed record TestItem(int Priority) : IComparable<TestItem>
     {
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int CompareTo(TestItem? other) => Priority.CompareTo(other?.Priority ?? int.MaxValue);
     }
 }

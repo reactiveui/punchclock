@@ -18,6 +18,6 @@ internal sealed class NotNullWhenAttribute : Attribute
         ReturnValue = returnValue;
 
     /// <summary>Gets a value indicating whether the parameter is not <see langword="null"/>.</summary>
-    internal bool ReturnValue { get; }
+    public bool ReturnValue { get; }
 }
 #endif

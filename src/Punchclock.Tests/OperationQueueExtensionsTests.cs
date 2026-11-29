@@ -38,9 +38,11 @@ public class OperationQueueExtensionsTests
     /// <summary>The value 10.</summary>
     private const int Ten = 10;
 
+#if !REACTIVE_SHIM_TESTS
     /// <summary>The value 20.</summary>
     private const int Twenty = 20;
 
+#endif
     /// <summary>The value 42.</summary>
     private const int FortyTwo = 42;
 
@@ -441,8 +443,7 @@ public class OperationQueueExtensionsTests
     {
         using (Assert.Multiple())
         {
-            var token = CancellationToken.None;
-            var observable = OperationQueueExtensions.ConvertTokenToObservable(token);
+            var observable = CancellationToken.None.ConvertToObservable();
 
             var completed = false;
             List<RxVoid> receivedValues = [];
@@ -472,7 +473,7 @@ public class OperationQueueExtensionsTests
             using var cts = new CancellationTokenSource();
             await cts.CancelAsync();
 
-            var observable = OperationQueueExtensions.ConvertTokenToObservable(cts.Token);
+            var observable = cts.Token.ConvertToObservable();
 
             Exception? caughtException = null;
             using var subscription = ObservableExtensions.Subscribe(
@@ -498,7 +499,7 @@ public class OperationQueueExtensionsTests
         {
             using var cts = new CancellationTokenSource();
 
-            var observable = OperationQueueExtensions.ConvertTokenToObservable(cts.Token);
+            var observable = cts.Token.ConvertToObservable();
 
             List<RxVoid> receivedValues = [];
             var completed = false;
@@ -587,7 +588,7 @@ public class OperationQueueExtensionsTests
             // Schedule cancellation to happen during subscription
             _ = testScheduler.ScheduleRelative(TimeSpan.FromTicks(Five), cts.Cancel);
 
-            var observable = OperationQueueExtensions.ConvertTokenToObservable(testScheduler, cts.Token);
+            var observable = cts.Token.ConvertToObservable(testScheduler);
 
             Exception? caughtException = null;
             List<RxVoid> receivedValues = [];
