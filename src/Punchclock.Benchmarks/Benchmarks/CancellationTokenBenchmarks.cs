@@ -2,6 +2,7 @@
 // ReactiveUI Association Incorporated licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using BenchmarkDotNet.Attributes;
@@ -46,8 +47,9 @@ public class CancellationTokenBenchmarks : IDisposable
     /// <summary>Benchmark: Enqueue with CancellationToken.None (fast path).</summary>
     /// <returns>Task for async operation.</returns>
     [Benchmark(Description = "Enqueue with CancellationToken.None")]
-    public async Task EnqueueWithTokenNoneAsync() =>
-        await _queue!.Enqueue(
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task EnqueueWithTokenNoneAsync() =>
+        _queue!.Enqueue(
             priority: 1,
             key: BenchmarkKey,
             asyncOperation: static () => Task.FromResult(BenchmarkResult),
@@ -69,8 +71,9 @@ public class CancellationTokenBenchmarks : IDisposable
     /// <summary>Benchmark: Enqueue without any token (no cancellation support). Baseline for comparison.</summary>
     /// <returns>Task for async operation.</returns>
     [Benchmark(Baseline = true, Description = "Enqueue without token (baseline)")]
-    public async Task EnqueueWithoutTokenAsync() =>
-        await _queue!.Enqueue(
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task EnqueueWithoutTokenAsync() =>
+        _queue!.Enqueue(
             priority: 1,
             key: BenchmarkKey,
             asyncOperation: static () => Task.FromResult(BenchmarkResult));
