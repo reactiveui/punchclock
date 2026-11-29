@@ -570,6 +570,40 @@ public class OperationQueueExtensionsTests
         }
     }
 
+    /// <summary>Verifies that a token cancelled after conversion but before subscription errors the observable.</summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    [Test]
+    public async Task ConvertToObservable_CancelledBeforeSubscribe_ErrorsOnSubscribe()
+    {
+        using var cts = new CancellationTokenSource();
+        var observable = cts.Token.ConvertToObservable();
+        await cts.CancelAsync();
+
+        Exception? caughtException = null;
+        List<RxVoid> receivedValues = [];
+        using var subscription = ObservableExtensions.Subscribe(observable, receivedValues.Add, ex => caughtException = ex);
+
+        await Assert.That(caughtException).IsTypeOf<OperationCanceledException>();
+        await Assert.That(receivedValues).IsEmpty();
+    }
+
+    /// <summary>Verifies that the scheduler overload still signals on cancellation.</summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    [Test]
+    public async Task ConvertToObservable_WithScheduler_SignalsOnCancellation()
+    {
+        using var cts = new CancellationTokenSource();
+        var observable = cts.Token.ConvertToObservable(QueueScheduler.Instance);
+
+        var completed = false;
+        List<RxVoid> receivedValues = [];
+        using var subscription = ObservableExtensions.Subscribe(observable, receivedValues.Add, static _ => { }, () => completed = true);
+        await cts.CancelAsync();
+
+        await Assert.That(receivedValues).Count().IsEqualTo(1);
+        await Assert.That(completed).IsTrue();
+    }
+
 #if !REACTIVE_SHIM_TESTS
     /// <summary>
     /// Covers lines 264/266-267 (now 281/283-284) - race condition where token is cancelled

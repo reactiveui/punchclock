@@ -10,8 +10,8 @@
       "CodeCoverage": {
         "SkipAutoProperties": true,
         "ModulePaths": {
-          "Include": [ "Punchclock\\..*" ],
-          "Exclude": [ ".*Tests.*", ".*TestRunner.*", ".*Benchmarks.*", ".*Examples.*" ]
+          "Include": [ ".*Punchclock(\\.Reactive)?\\.dll" ],
+          "Exclude": [ ".*Tests\\.dll", ".*Benchmarks\\.dll" ]
         }
       }
     }
