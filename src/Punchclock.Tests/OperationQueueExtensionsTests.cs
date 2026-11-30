@@ -18,7 +18,7 @@ using RxVoid = ReactiveUI.Primitives.RxVoid;
 namespace Punchclock.Tests;
 
 /// <summary>Tests for <see cref="OperationQueueExtensions"/> convenience APIs and related semantics.</summary>
-public class OperationQueueExtensionsTests
+public partial class OperationQueueExtensionsTests
 {
     /// <summary>The value 0.</summary>
     private const int Zero = 0;

@@ -12,7 +12,7 @@ using Unit = ReactiveUI.Primitives.RxVoid;
 namespace Punchclock.Tests;
 
 /// <summary>Tests for <see cref="KeyedOperation" /> and related functionality.</summary>
-public class KeyedOperationTests
+public partial class KeyedOperationTests
 {
     /// <summary>The default value emitted by helper observables.</summary>
     private const int DefaultValue = 42;
@@ -293,6 +293,9 @@ public class KeyedOperationTests
         /// <summary>Invokes the disposal path that must not release managed resources.</summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal void DisposeWithoutManagedResources() => Dispose(false);
+
+        /// <inheritdoc />
+        internal override void CompleteResult() => throw new NotSupportedException("This test operation has no result stream.");
 
         /// <inheritdoc />
         internal override IObservable<Unit> EvaluateFunc() => Signal.None<Unit>();

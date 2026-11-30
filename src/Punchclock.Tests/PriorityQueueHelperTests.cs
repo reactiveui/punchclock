@@ -5,7 +5,7 @@
 namespace Punchclock.Tests;
 
 /// <summary>Unit tests for PriorityQueueHelper static methods. These tests verify the correctness of heap operations in isolation.</summary>
-public class PriorityQueueHelperTests
+public partial class PriorityQueueHelperTests
 {
     /// <summary>Represents the value 1.</summary>
     private const int One = 1;

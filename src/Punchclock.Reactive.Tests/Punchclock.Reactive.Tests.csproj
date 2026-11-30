@@ -19,14 +19,26 @@
 
   <ItemGroup>
     <Compile Include="..\Punchclock.Tests\KeyedOperationTests.cs" Link="KeyedOperationTests.cs" />
+    <Compile Include="..\Punchclock.Tests\KeyedOperationTests.Properties.cs" Link="KeyedOperationTests.Properties.cs" />
+    <Compile Include="..\Punchclock.Tests\KeyedOperationTests.EvaluateProperties.cs" Link="KeyedOperationTests.EvaluateProperties.cs" />
     <Compile Include="..\Punchclock.Tests\OperationQueueExtensionsTests.cs" Link="OperationQueueExtensionsTests.cs" />
     <Compile Include="..\Punchclock.Tests\OperationQueueTests.cs" Link="OperationQueueTests.cs" />
+    <Compile Include="..\Punchclock.Tests\OperationQueueTests.Properties.cs" Link="OperationQueueTests.Properties.cs" />
+    <Compile Include="..\Punchclock.Tests\OperationQueueTests.QueueRun.cs" Link="OperationQueueTests.QueueRun.cs" />
+    <Compile Include="..\Punchclock.Tests\SignalRecorder.cs" Link="SignalRecorder.cs" />
+    <Compile Include="..\Punchclock.Tests\SignalWatcher.cs" Link="SignalWatcher.cs" />
+    <Compile Include="..\Punchclock.Tests\OperationQueueExtensionsTests.Properties.cs" Link="OperationQueueExtensionsTests.Properties.cs" />
+    <Compile Include="..\Punchclock.Tests\OperationQueueTests.LifecycleProperties.cs" Link="OperationQueueTests.LifecycleProperties.cs" />
+    <Compile Include="..\Punchclock.Tests\OperationQueueTests.LifecycleRun.cs" Link="OperationQueueTests.LifecycleRun.cs" />
+    <Compile Include="..\Punchclock.Tests\OperationQueueTests.RandomizationProperties.cs" Link="OperationQueueTests.RandomizationProperties.cs" />
     <Compile Include="..\Punchclock.Tests\PriorityQueueHelperTests.cs" Link="PriorityQueueHelperTests.cs" />
+    <Compile Include="..\Punchclock.Tests\PriorityQueueHelperTests.Properties.cs" Link="PriorityQueueHelperTests.Properties.cs" />
     <Compile Include="..\Punchclock.Tests\PriorityQueuePropertyTests.cs" Link="PriorityQueuePropertyTests.cs" />
     <Compile Include="..\Punchclock.Tests\PriorityQueueTests.cs" Link="PriorityQueueTests.cs" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="CsCheck" />
     <PackageReference Include="DynamicData" />
     <PackageReference Include="ReactiveUI.Primitives" />
     <PackageReference Include="ReactiveUI.Primitives.Reactive" />
