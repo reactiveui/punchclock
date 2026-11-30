@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
     <Authors>ReactiveUI and Contributors</Authors>
-    <Company>ReactiveUI</Company>
-    <Copyright>Copyright (c) ReactiveUI and Contributors $([System.DateTime]::Now.ToString('yyyy'))</Copyright>
+    <Company>ReactiveUI and Contributors</Company>
+    <Copyright>Copyright (c) ReactiveUI and Contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/reactiveui/punchclock/</PackageProjectUrl>
     <Description>Priority-based asynchronous operation queues with bounded concurrency and key-based serialization for ReactiveUI applications.</Description>
@@ -108,7 +108,7 @@
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)../images/logo.png" Pack="true" PackagePath="\" />
-    <None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="LICENSE" />
+    <None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="\" />
     <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
