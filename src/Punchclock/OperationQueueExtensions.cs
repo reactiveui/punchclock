@@ -13,6 +13,69 @@ namespace Punchclock;
 /// <summary>Extension methods associated with the <see cref="OperationQueue"/>. Provides convenient Task-based overloads for enqueueing operations.</summary>
 public static class OperationQueueExtensions
 {
+    /// <summary>Cancellation token conversions.</summary>
+    /// <param name="token">The cancellation token to convert.</param>
+    extension(CancellationToken token)
+    {
+        /// <summary>Converts the token to an observable that signals when cancellation is requested.</summary>
+        /// <returns>
+        /// An observable that emits <see cref="Unit.Default"/> when the token is cancelled.
+        /// For non-cancellable tokens, returns an observable that never completes (fast path).
+        /// </returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal IObservable<Unit> ConvertToObservable() =>
+            token.ConvertToObservable(null);
+
+        /// <summary>
+        /// Converts the token to an observable that signals when cancellation is requested.
+        /// This overload accepts a scheduler for testing purposes.
+        /// </summary>
+        /// <param name="scheduler">Optional sequencer for subscription. Used for testing temporal behavior.</param>
+        /// <returns>
+        /// An observable that emits <see cref="Unit.Default"/> when the token is cancelled.
+        /// For non-cancellable tokens, returns an observable that never completes (fast path).
+        /// </returns>
+#if NET8_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
+        internal IObservable<Unit> ConvertToObservable(IScheduler? scheduler)
+        {
+            // Fast path: non-cancellable tokens never cancel, so return never-completing observable
+            if (!token.CanBeCanceled)
+            {
+                return Signal.Silent<Unit>();
+            }
+
+            // Fast path: already cancelled tokens throw immediately
+            if (token.IsCancellationRequested)
+            {
+                return Signal.Fail<Unit>(new OperationCanceledException(token));
+            }
+
+            // Standard path: create observable that signals on cancellation
+            var obs = Signal.Create<Unit>(observer =>
+            {
+                // Double-check cancellation after observable creation
+                if (token.IsCancellationRequested)
+                {
+                    observer.OnError(new OperationCanceledException(token));
+                    return Disposable.Empty;
+                }
+
+                return token.UnsafeRegister(
+                    static state =>
+                    {
+                        var tokenObserver = (IObserver<Unit>)state!;
+                        tokenObserver.OnNext(Unit.Default);
+                        tokenObserver.OnCompleted();
+                    },
+                    observer);
+            });
+
+            return scheduler is not null ? obs.SubscribeOn(scheduler) : obs;
+        }
+    }
+
     /// <summary>Enqueues an operation to the operation queue with priority, key, and cancellation support.</summary>
     /// <param name="operationQueue">The operation queue to add the operation to.</param>
     extension(OperationQueue operationQueue)
@@ -41,7 +104,7 @@ public static class OperationQueueExtensions
             // Fast path: if token is already canceled, return immediately without enqueueing
             return token.IsCancellationRequested
                 ? Task.FromCanceled<T>(token)
-                : operationQueue.EnqueueObservableOperation(priority, key, ConvertTokenToObservable(token), () => Signal.FromTask(asyncOperation()))
+                : operationQueue.EnqueueObservableOperation(priority, key, token.ConvertToObservable(), () => Signal.FromTask(asyncOperation()))
                     .ToTask(token);
         }
 
@@ -68,7 +131,7 @@ public static class OperationQueueExtensions
             // Fast path: if token is already canceled, return immediately without enqueueing
             return token.IsCancellationRequested
                 ? Task.FromCanceled(token)
-                : operationQueue.EnqueueObservableOperation(priority, key, ConvertTokenToObservable(token), () => Signal.FromTask(ToRxVoidTask(asyncOperation)))
+                : operationQueue.EnqueueObservableOperation(priority, key, token.ConvertToObservable(), () => Signal.FromTask(ToRxVoidTask(asyncOperation)))
                     .ToTask(token);
         }
 
@@ -137,70 +200,6 @@ public static class OperationQueueExtensions
             return operationQueue.EnqueueObservableOperation(priority, () => Signal.FromTask(ToRxVoidTask(asyncOperation)))
                 .ToTask();
         }
-    }
-
-    /// <summary>Converts a <see cref="CancellationToken"/> to an observable that signals when cancellation is requested.</summary>
-    /// <param name="token">The cancellation token to convert.</param>
-    /// <returns>
-    /// An observable that emits <see cref="Unit.Default"/> when the token is cancelled.
-    /// For non-cancellable tokens, returns an observable that never completes (fast path).
-    /// </returns>
-    /// <exception cref="OperationCanceledException">Thrown immediately if the token is already cancelled.</exception>
-#if NET8_0_OR_GREATER
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
-#endif
-    internal static IObservable<Unit> ConvertTokenToObservable(CancellationToken token) =>
-        ConvertTokenToObservable(null, token);
-
-    /// <summary>
-    /// Converts a <see cref="CancellationToken"/> to an observable that signals when cancellation is requested.
-    /// This overload accepts a scheduler for testing purposes.
-    /// </summary>
-    /// <param name="scheduler">Optional sequencer for subscription. Used for testing temporal behavior.</param>
-    /// <param name="token">The cancellation token to convert.</param>
-    /// <returns>
-    /// An observable that emits <see cref="Unit.Default"/> when the token is cancelled.
-    /// For non-cancellable tokens, returns an observable that never completes (fast path).
-    /// </returns>
-    /// <exception cref="OperationCanceledException">Thrown immediately if the token is already cancelled.</exception>
-#if NET8_0_OR_GREATER
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
-#endif
-    internal static IObservable<Unit> ConvertTokenToObservable(IScheduler? scheduler, CancellationToken token)
-    {
-        // Fast path: non-cancellable tokens never cancel, so return never-completing observable
-        if (!token.CanBeCanceled)
-        {
-            return Signal.Silent<Unit>();
-        }
-
-        // Fast path: already cancelled tokens throw immediately
-        if (token.IsCancellationRequested)
-        {
-            return Signal.Fail<Unit>(new OperationCanceledException(token));
-        }
-
-        // Standard path: create observable that signals on cancellation
-        var obs = Signal.Create<Unit>(observer =>
-        {
-            // Double-check cancellation after observable creation
-            if (token.IsCancellationRequested)
-            {
-                observer.OnError(new OperationCanceledException(token));
-                return Disposable.Empty;
-            }
-
-            return token.Register(
-                static state =>
-                {
-                    var tokenObserver = (IObserver<Unit>)state!;
-                    tokenObserver.OnNext(Unit.Default);
-                    tokenObserver.OnCompleted();
-                },
-                observer);
-        });
-
-        return scheduler is not null ? obs.SubscribeOn(scheduler) : obs;
     }
 
     /// <summary>Converts a non-generic task operation into a task that emits <see cref="Unit"/>.</summary>

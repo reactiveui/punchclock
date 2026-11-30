@@ -235,6 +235,18 @@ public class KeyedOperationTests
         await Assert.That(result).IsGreaterThan(0);
     }
 
+    /// <summary>Verifies that equal random orders fall through to FIFO tie-breaking.</summary>
+    /// <returns>A <see cref="Task" /> representing the asynchronous unit test.</returns>
+    [Test]
+    public async Task CompareTo_WithEqualRandomOrder_ReturnsZero()
+    {
+        using var op1 = CreateOperation(priority: 5, key: "key1", useRandom: true, randomOrder: LowerRandomOrder);
+        using var op2 = CreateOperation(priority: 5, key: "key2", useRandom: true, randomOrder: LowerRandomOrder);
+
+        var result = op1.CompareTo(op2);
+        await Assert.That(result).IsEqualTo(0);
+    }
+
     /// <summary>Verifies that a null Func causes EvaluateFunc to return an empty observable.</summary>
     /// <returns>A <see cref="Task" /> representing the asynchronous unit test.</returns>
     [Test]
@@ -279,6 +291,7 @@ public class KeyedOperationTests
     private sealed class TestKeyedOperation : KeyedOperation
     {
         /// <summary>Invokes the disposal path that must not release managed resources.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal void DisposeWithoutManagedResources() => Dispose(false);
 
         /// <inheritdoc />

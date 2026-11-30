@@ -38,9 +38,11 @@ public class OperationQueueExtensionsTests
     /// <summary>The value 10.</summary>
     private const int Ten = 10;
 
+#if !REACTIVE_SHIM_TESTS
     /// <summary>The value 20.</summary>
     private const int Twenty = 20;
 
+#endif
     /// <summary>The value 42.</summary>
     private const int FortyTwo = 42;
 
@@ -441,8 +443,7 @@ public class OperationQueueExtensionsTests
     {
         using (Assert.Multiple())
         {
-            var token = CancellationToken.None;
-            var observable = OperationQueueExtensions.ConvertTokenToObservable(token);
+            var observable = CancellationToken.None.ConvertToObservable();
 
             var completed = false;
             List<RxVoid> receivedValues = [];
@@ -472,7 +473,7 @@ public class OperationQueueExtensionsTests
             using var cts = new CancellationTokenSource();
             await cts.CancelAsync();
 
-            var observable = OperationQueueExtensions.ConvertTokenToObservable(cts.Token);
+            var observable = cts.Token.ConvertToObservable();
 
             Exception? caughtException = null;
             using var subscription = ObservableExtensions.Subscribe(
@@ -498,7 +499,7 @@ public class OperationQueueExtensionsTests
         {
             using var cts = new CancellationTokenSource();
 
-            var observable = OperationQueueExtensions.ConvertTokenToObservable(cts.Token);
+            var observable = cts.Token.ConvertToObservable();
 
             List<RxVoid> receivedValues = [];
             var completed = false;
@@ -569,6 +570,40 @@ public class OperationQueueExtensionsTests
         }
     }
 
+    /// <summary>Verifies that a token cancelled after conversion but before subscription errors the observable.</summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    [Test]
+    public async Task ConvertToObservable_CancelledBeforeSubscribe_ErrorsOnSubscribe()
+    {
+        using var cts = new CancellationTokenSource();
+        var observable = cts.Token.ConvertToObservable();
+        await cts.CancelAsync();
+
+        Exception? caughtException = null;
+        List<RxVoid> receivedValues = [];
+        using var subscription = ObservableExtensions.Subscribe(observable, receivedValues.Add, ex => caughtException = ex);
+
+        await Assert.That(caughtException).IsTypeOf<OperationCanceledException>();
+        await Assert.That(receivedValues).IsEmpty();
+    }
+
+    /// <summary>Verifies that the scheduler overload still signals on cancellation.</summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    [Test]
+    public async Task ConvertToObservable_WithScheduler_SignalsOnCancellation()
+    {
+        using var cts = new CancellationTokenSource();
+        var observable = cts.Token.ConvertToObservable(QueueScheduler.Instance);
+
+        var completed = false;
+        List<RxVoid> receivedValues = [];
+        using var subscription = ObservableExtensions.Subscribe(observable, receivedValues.Add, static _ => { }, () => completed = true);
+        await cts.CancelAsync();
+
+        await Assert.That(receivedValues).Count().IsEqualTo(1);
+        await Assert.That(completed).IsTrue();
+    }
+
 #if !REACTIVE_SHIM_TESTS
     /// <summary>
     /// Covers lines 264/266-267 (now 281/283-284) - race condition where token is cancelled
@@ -587,7 +622,7 @@ public class OperationQueueExtensionsTests
             // Schedule cancellation to happen during subscription
             _ = testScheduler.ScheduleRelative(TimeSpan.FromTicks(Five), cts.Cancel);
 
-            var observable = OperationQueueExtensions.ConvertTokenToObservable(testScheduler, cts.Token);
+            var observable = cts.Token.ConvertToObservable(testScheduler);
 
             Exception? caughtException = null;
             List<RxVoid> receivedValues = [];

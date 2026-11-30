@@ -135,11 +135,10 @@ internal abstract class KeyedOperation : IComparable<KeyedOperation>, IDisposabl
 
         // Fast path: check if both are default or both are non-default
         var thisIsDefault = KeyIsDefault;
-        var otherIsDefault = other.KeyIsDefault;
 
         // Non-keyed operations always come before keyed operations
         // This ensures serialized (keyed) operations don't block concurrent slots
-        if (thisIsDefault != otherIsDefault)
+        if (thisIsDefault != other.KeyIsDefault)
         {
             return thisIsDefault ? -1 : 1;
         }
