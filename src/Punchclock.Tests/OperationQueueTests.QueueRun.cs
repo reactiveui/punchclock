@@ -40,6 +40,12 @@ public partial class OperationQueueTests
         /// <summary>Gets the errors received by the result subscriber.</summary>
         public List<Exception> Errors { get; } = [];
 
+        /// <summary>Gets the values the harness pushed into the source while the operation was running.</summary>
+        public List<int> Sent { get; } = [];
+
+        /// <summary>Gets the cancellation source handed to the queue.</summary>
+        public CancelSource Cancel { get; } = new();
+
         /// <summary>Gets the source the operation returns to the queue.</summary>
         public ReplaySignal<int> Source { get; } = new();
 
@@ -57,6 +63,9 @@ public partial class OperationQueueTests
 
         /// <summary>Gets or sets the number of factory invocations.</summary>
         public int FactoryCalls { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether the operation was cancelled.</summary>
+        public bool Cancelled { get; set; }
 
         /// <summary>Gets or sets a value indicating whether the operation reached a terminal state.</summary>
         public bool Finished { get; set; }
