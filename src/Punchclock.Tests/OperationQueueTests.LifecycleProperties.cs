@@ -6,6 +6,8 @@ using CsCheck;
 
 using ReactiveUI.Primitives.Signals;
 
+using static Punchclock.Tests.SignalWatcher;
+
 namespace Punchclock.Tests;
 
 /// <summary>Property-based tests for the pause, shutdown, cancel, resize and dispose behaviour of <see cref="OperationQueue"/>.</summary>

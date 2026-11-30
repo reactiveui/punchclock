@@ -5,6 +5,8 @@
 using System.Runtime.CompilerServices;
 
 using ReactiveUI.Primitives.Signals;
+
+using static Punchclock.Tests.SignalWatcher;
 #if REACTIVE_SHIM_TESTS
 using RxUnit = System.Reactive.Unit;
 #else
@@ -49,17 +51,6 @@ public partial class OperationQueueTests
     /// <summary>The number of generated command kinds.</summary>
     private const int LifecycleKindCount = 14;
 
-    /// <summary>Watches an observable and records what it produces.</summary>
-    /// <typeparam name="T">The element type.</typeparam>
-    /// <param name="source">The observable to watch.</param>
-    /// <returns>The recorder.</returns>
-    private static SignalRecorder<T> Watch<T>(IObservable<T> source)
-    {
-        var recorder = new SignalRecorder<T>();
-        recorder.Subscription = source.Subscribe(recorder);
-        return recorder;
-    }
-
     /// <summary>A cancellation source that counts how many subscriptions are still live.</summary>
     private sealed class CancelSource : IObservable<int>
     {
@@ -94,35 +85,6 @@ public partial class OperationQueueTests
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void Dispose() => observers.Remove(observer);
         }
-    }
-
-    /// <summary>Records the notifications of an observable.</summary>
-    /// <typeparam name="T">The element type.</typeparam>
-    private sealed class SignalRecorder<T> : IObserver<T>
-    {
-        /// <summary>Gets the values received.</summary>
-        public List<T> Values { get; } = [];
-
-        /// <summary>Gets the number of completions received.</summary>
-        public int Completions { get; private set; }
-
-        /// <summary>Gets the number of errors received.</summary>
-        public int Errors { get; private set; }
-
-        /// <summary>Gets or sets the subscription to the watched observable.</summary>
-        public IDisposable? Subscription { get; set; }
-
-        /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnNext(T value) => Values.Add(value);
-
-        /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnError(Exception error) => Errors++;
-
-        /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnCompleted() => Completions++;
     }
 
     /// <summary>Drives a queue through pause, resume, cancel, resize and shutdown commands against a reference model.</summary>
