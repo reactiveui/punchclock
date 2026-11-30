@@ -13,8 +13,8 @@
     <PackageVersion Include="PerformanceSharp.Analyzers" Version="5.2.0" />
     <PackageVersion Include="SecuritySharp.Analyzers" Version="5.2.0" />
     <PackageVersion Include="PublicApiSharp.Analyzers" Version="2.2.0" />
-    <PackageVersion Include="ReactiveUI.Primitives" Version="10.3.0" />
-    <PackageVersion Include="ReactiveUI.Primitives.Reactive" Version="10.3.0" />
+    <PackageVersion Include="ReactiveUI.Primitives" Version="10.4.0" />
+    <PackageVersion Include="ReactiveUI.Primitives.Reactive" Version="10.4.0" />
   </ItemGroup>
 
   <!-- Benchmarks + tests -->
