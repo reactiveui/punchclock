@@ -295,6 +295,9 @@ public partial class KeyedOperationTests
         internal void DisposeWithoutManagedResources() => Dispose(false);
 
         /// <inheritdoc />
+        internal override void CompleteResult() => throw new NotSupportedException("This test operation has no result stream.");
+
+        /// <inheritdoc />
         internal override IObservable<Unit> EvaluateFunc() => Signal.None<Unit>();
     }
 }

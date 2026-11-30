@@ -170,9 +170,7 @@ internal abstract class KeyedOperation : IComparable<KeyedOperation>, IDisposabl
     }
 
     /// <summary>Completes the result stream of an operation that was cancelled before it started.</summary>
-    internal virtual void CompleteResult()
-    {
-    }
+    internal abstract void CompleteResult();
 
     /// <summary>Evaluates the operation function and returns an observable stream.</summary>
     /// <returns>An observable of <see cref="Unit"/> that completes when the operation finishes.</returns>
