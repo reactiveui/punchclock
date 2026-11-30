@@ -57,6 +57,25 @@ public partial class OperationQueueTests
             iter: PropertyIterations);
     }
 
+    /// <summary>Verifies that unseeded randomisation still starts every operation once and keeps priority and key order.</summary>
+    /// <param name="cancellationToken">The token used to cancel the test.</param>
+    /// <returns>A <see cref="Task" /> representing the asynchronous unit test.</returns>
+    [Test]
+    public Task Enqueue_WithUnseededRandomisation_StartsEveryOperationOnceInPriorityOrder(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return BatchGen.SampleAsync(
+            async batch =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var order = RunBatch(randomize: true, seed: null, batch);
+                await Assert.That(order.Order().SequenceEqual(Enumerable.Range(0, batch.Count))).IsTrue();
+                await Assert.That(FindClassOrPriorityViolation(order, batch)).IsNull();
+                await Assert.That(FindSameKeyViolation(order, batch)).IsNull();
+            },
+            iter: PropertyIterations);
+    }
+
     /// <summary>Verifies that randomisation never lets a lower priority or a keyed operation jump ahead.</summary>
     /// <param name="cancellationToken">The token used to cancel the test.</param>
     /// <returns>A <see cref="Task" /> representing the asynchronous unit test.</returns>
@@ -121,7 +140,7 @@ public partial class OperationQueueTests
     /// <param name="seed">The seed.</param>
     /// <param name="batch">The enqueue requests.</param>
     /// <returns>The enqueue indexes in the order they started.</returns>
-    private static List<int> RunBatch(bool randomize, int seed, List<(int Priority, string? Key)> batch)
+    private static List<int> RunBatch(bool randomize, int? seed, List<(int Priority, string? Key)> batch)
     {
         using var queue = new OperationQueue(1, randomize, seed);
         var order = new List<int>();
