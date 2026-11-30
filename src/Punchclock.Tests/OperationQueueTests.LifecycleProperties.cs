@@ -49,59 +49,20 @@ public partial class OperationQueueTests
             iter: PropertyIterations);
     }
 
-    /// <summary>Verifies that every enqueued operation's result terminates exactly once, whatever the cancel timing.</summary>
+    /// <summary>Verifies that every enqueued operation's result terminates exactly once, whatever the cancel, shutdown and dispose timing.</summary>
     /// <param name="cancellationToken">The token used to cancel the test.</param>
     /// <returns>A <see cref="Task" /> representing the asynchronous unit test.</returns>
     [Test]
-    public Task Enqueue_WithRandomCancelTiming_TerminatesEveryResultOnce(CancellationToken cancellationToken)
+    public Task Enqueue_WithRandomCancelShutdownAndDisposeTiming_TerminatesEveryResultOnce(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Gen.Select(Gen.Int[1, MaximumConcurrentLimit], Gen.Bool, Gen.Select(Gen.Int[0, CancelTimingCount - 1], KeyGen).List[0, MaximumCommandCount]).SampleAsync(
-            async (maximum, startPaused, plan) =>
+        var plans = Gen.Select(Gen.Int[0, CancelTimingCount - 1], KeyGen).List[0, MaximumCommandCount];
+        var stop = Gen.Select(Gen.Int[0, StopActionCount - 1], Gen.Int[0, MaximumCommandCount]);
+        return Gen.Select(Gen.Int[1, MaximumConcurrentLimit], Gen.Bool, plans, stop).SampleAsync(
+            async (maximum, startPaused, plan, stopPlan) =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                using var queue = new OperationQueue(maximum);
-                var pause = startPaused ? queue.PauseQueue() : null;
-                var ops = new List<Op>();
-                foreach (var (timing, key) in plan)
-                {
-                    var op = new Op { Index = ops.Count, Key = key };
-                    ops.Add(op);
-                    _ = queue.EnqueueObservableOperation(
-                        0,
-                        key!,
-                        op.Cancel,
-                        () =>
-                        {
-                            op.FactoryCalls++;
-                            return op.Source;
-                        }).Subscribe(op);
-                    if (timing == CancelWhilePending)
-                    {
-                        op.Cancel.Fire();
-                    }
-                }
-
-                pause?.Dispose();
-                while (ops.Find(static op => op.Started && !op.Finished) is { } active)
-                {
-                    active.Finished = true;
-                    if (plan[active.Index].Item1 == CancelWhileRunning)
-                    {
-                        active.Cancel.Fire();
-                    }
-                    else
-                    {
-                        active.Source.OnCompleted();
-                        active.Cancel.Fire();
-                    }
-                }
-
-                foreach (var op in ops)
-                {
-                    await Assert.That(op.Completions + op.Errors.Count).IsEqualTo(One);
-                    op.Dispose();
-                }
+                await Assert.That(CountUnterminatedResults(maximum, startPaused, plan, stopPlan)).IsEqualTo(0);
             },
             iter: PropertyIterations);
     }

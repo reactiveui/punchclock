@@ -48,6 +48,15 @@ public partial class OperationQueueTests
     /// <summary>The number of cancel timings: never, while pending, while running, after completion.</summary>
     private const int CancelTimingCount = 4;
 
+    /// <summary>The number of stop actions: none, shutdown, dispose.</summary>
+    private const int StopActionCount = 3;
+
+    /// <summary>The stop action that does nothing.</summary>
+    private const int NoStopAction = 0;
+
+    /// <summary>The stop action that starts shutdown.</summary>
+    private const int ShutdownStopAction = 1;
+
     /// <summary>The cancel timing that fires while the operation is still pending.</summary>
     private const int CancelWhilePending = 1;
 
@@ -59,6 +68,72 @@ public partial class OperationQueueTests
 
     /// <summary>The number of generated command kinds.</summary>
     private const int LifecycleKindCount = 14;
+
+    /// <summary>Enqueues operations with random cancel timing, optionally shuts down or disposes part way, then finishes the rest.</summary>
+    /// <param name="maximum">The concurrency limit.</param>
+    /// <param name="startPaused">Whether the queue starts paused.</param>
+    /// <param name="plan">The cancel timing and key of each operation.</param>
+    /// <param name="stopPlan">The stop action and the number of operations enqueued before it.</param>
+    /// <returns>The number of results that did not terminate exactly once.</returns>
+    private static int CountUnterminatedResults(int maximum, bool startPaused, List<(int Timing, string? Key)> plan, (int Action, int Point) stopPlan)
+    {
+        var queue = new OperationQueue(maximum);
+        var pause = startPaused ? queue.PauseQueue() : null;
+        var ops = new List<Op>();
+        foreach (var (timing, key) in plan)
+        {
+            if (ops.Count == stopPlan.Point && stopPlan.Action != NoStopAction)
+            {
+                if (stopPlan.Action == ShutdownStopAction)
+                {
+                    _ = queue.ShutdownQueue();
+                }
+                else
+                {
+                    queue.Dispose();
+                }
+
+                break;
+            }
+
+            var op = new Op { Index = ops.Count, Key = key };
+            ops.Add(op);
+            _ = queue.EnqueueObservableOperation(
+                0,
+                key!,
+                op.Cancel,
+                () =>
+                {
+                    op.FactoryCalls++;
+                    return op.Source;
+                }).Subscribe(op);
+            if (timing == CancelWhilePending)
+            {
+                op.Cancel.Fire();
+            }
+        }
+
+        pause?.Dispose();
+        while (ops.Find(static op => op.Started && !op.Finished) is { } active)
+        {
+            active.Finished = true;
+            if (plan[active.Index].Timing != CancelWhileRunning)
+            {
+                active.Source.OnCompleted();
+            }
+
+            active.Cancel.Fire();
+        }
+
+        var unterminated = ops.Count(static op => op.Completions + op.Errors.Count != 1);
+        queue.Dispose();
+        foreach (var op in ops)
+        {
+            op.Dispose();
+        }
+
+        return unterminated;
+    }
 
     /// <summary>A cancellation source that counts how many subscriptions are still live.</summary>
     private sealed class CancelSource : IObservable<int>

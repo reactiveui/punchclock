@@ -341,7 +341,9 @@ public class OperationQueue : IDisposable
 
         foreach (var operation in pending)
         {
+            // Nothing will ever start these, so their subscribers would otherwise wait forever.
             operation.Dispose();
+            operation.CompleteResult();
         }
 
         _shutdownObs?.Dispose();
