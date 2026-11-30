@@ -46,6 +46,12 @@ public class OperationQueue : IDisposable
     /// <summary>Multiplier used by the second tie-break mixing round.</summary>
     private const uint RandomSecondMixMultiplier = 3_266_489_917U;
 
+    /// <summary>FNV-1a offset basis used to hash keys.</summary>
+    private const uint FnvOffsetBasis = 2_166_136_261U;
+
+    /// <summary>FNV-1a prime used to hash keys.</summary>
+    private const uint FnvPrime = 16_777_619U;
+
     /// <summary>
     /// Global sequence number for operation IDs across all OperationQueue instances.
     /// Ensures globally unique and monotonically increasing IDs for debugging and ordering.
@@ -72,6 +78,9 @@ public class OperationQueue : IDisposable
 
     /// <summary>Optional seed for deterministic tie-break ordering.</summary>
     private readonly int? _randomSeed;
+
+    /// <summary>Salt mixed into per-key tie-break values so different queues order keys differently.</summary>
+    private readonly uint _keyRandomSalt;
 
     /// <summary>Maximum number of concurrent operations allowed. Modified under lock via <see cref="SetMaximumConcurrent"/>.</summary>
     private int _maximumConcurrent;
@@ -137,6 +146,7 @@ public class OperationQueue : IDisposable
         _sequencer = scheduler ?? Scheduler.Immediate;
         _randomizeEqualPriority = randomizeEqualPriority;
         _randomSeed = seed;
+        _keyRandomSalt = unchecked((uint)(seed ?? Guid.NewGuid().GetHashCode()));
     }
 
     /// <summary>Gets the default key used for non-keyed operations. Operations with this key run concurrently with each other.</summary>
@@ -162,16 +172,17 @@ public class OperationQueue : IDisposable
 
         var id = Interlocked.Increment(ref _sequenceNumber);
         var cancelReplay = new ReplaySignal<TDontCare>();
+        var effectiveKey = string.IsNullOrEmpty(key) ? DefaultKey : key;
 
         var item = new KeyedOperation<T>
         {
-            Key = string.IsNullOrEmpty(key) ? DefaultKey : key,
+            Key = effectiveKey,
             Id = id,
             Priority = priority,
             CancelSignal = cancelReplay.Map(static _ => Unit.Default),
             Func = asyncCalculationFunc,
             UseRandomTiebreak = _randomizeEqualPriority,
-            RandomOrder = _randomizeEqualPriority ? GetRandomOrder() : 0,
+            RandomOrder = _randomizeEqualPriority ? GetRandomOrder(effectiveKey) : 0,
         };
 
         item.CancelSubscription = cancel.Subscribe(
@@ -330,6 +341,30 @@ public class OperationQueue : IDisposable
         _shutdownObs?.Dispose();
     }
 
+    /// <summary>Hashes a key to a value that is stable across processes, unlike <see cref="string.GetHashCode()"/>.</summary>
+    /// <param name="key">The key to hash.</param>
+    /// <returns>The FNV-1a hash of the key characters.</returns>
+    private static uint HashKey(string key)
+    {
+        var hash = FnvOffsetBasis;
+        for (var i = 0; i < key.Length; i++)
+        {
+            hash = unchecked((hash ^ key[i]) * FnvPrime);
+        }
+
+        return hash;
+    }
+
+    /// <summary>Scrambles the bits of a tie-break input.</summary>
+    /// <param name="value">The input value.</param>
+    /// <returns>The mixed value.</returns>
+    private static int MixRandom(uint value)
+    {
+        var mixed = unchecked((value ^ (value >> 16)) * RandomFirstMixMultiplier);
+        mixed = unchecked((mixed ^ (mixed >> 13)) * RandomSecondMixMultiplier);
+        return unchecked((int)(mixed ^ (mixed >> 16)));
+    }
+
     /// <summary>Schedules pending operations that have capacity to run.</summary>
     private void ScheduleOperations()
     {
@@ -414,19 +449,25 @@ public class OperationQueue : IDisposable
     }
 
     /// <summary>Generates a tie-break value, deterministically when a seed was supplied.</summary>
+    /// <param name="key">The operation key, or <see cref="DefaultKey"/> for unkeyed operations.</param>
     /// <returns>A non-security pseudo-random ordering value.</returns>
-    private int GetRandomOrder()
+    private int GetRandomOrder(string key)
     {
+        // Keyed operations share one value per key so equal-priority operations of the same key stay in
+        // enqueue order. A per-operation value would shuffle them, and no comparer can both shuffle across
+        // keys and keep per-key order unless same-key operations tie.
+        if (key != DefaultKey)
+        {
+            return MixRandom(unchecked(_keyRandomSalt + (HashKey(key) * RandomSequenceMultiplier)));
+        }
+
         if (_randomSeed is not int seed)
         {
             return Guid.NewGuid().GetHashCode();
         }
 
         var sequence = (uint)Interlocked.Increment(ref _randomSequence);
-        var mixed = unchecked((uint)seed + (sequence * RandomSequenceMultiplier));
-        mixed = unchecked((mixed ^ (mixed >> 16)) * RandomFirstMixMultiplier);
-        mixed = unchecked((mixed ^ (mixed >> 13)) * RandomSecondMixMultiplier);
-        return unchecked((int)(mixed ^ (mixed >> 16)));
+        return MixRandom(unchecked((uint)seed + (sequence * RandomSequenceMultiplier)));
     }
 
     /// <summary>Determines whether a keyed operation is blocked by another active operation with the same key.</summary>

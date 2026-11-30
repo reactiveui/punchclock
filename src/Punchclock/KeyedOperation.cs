@@ -162,7 +162,7 @@ internal abstract class KeyedOperation : IComparable<KeyedOperation>, IDisposabl
 
         // Equal priority - defer final tie-breaking to PriorityQueue's IndexedItem FIFO sequencing.
         // See CompareTo documentation for design rationale.
-        // GroupBy + Concat in OperationQueue ensures same-key operations run sequentially regardless of heap order.
+        // Same-key operations carry the same RandomOrder, so they tie here and keep their FIFO order.
         return 0;
     }
 
