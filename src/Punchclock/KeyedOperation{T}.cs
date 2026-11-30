@@ -28,6 +28,9 @@ internal sealed class KeyedOperation<T> : KeyedOperation
     /// </value>
     internal ReplaySignal<T> Result { get; } = new();
 
+    /// <inheritdoc />
+    internal override void CompleteResult() => Result.OnCompleted();
+
     /// <summary>
     /// Evaluates the operation function and multicasts the result through <see cref="Result"/>.
     /// Respects early cancellation and the cancellation signal.
@@ -38,6 +41,7 @@ internal sealed class KeyedOperation<T> : KeyedOperation
     /// </returns>
     internal override IObservable<Unit> EvaluateFunc()
     {
+        Started = true;
         if (Func is null)
         {
             return Signal.None<Unit>();
@@ -45,6 +49,8 @@ internal sealed class KeyedOperation<T> : KeyedOperation
 
         if (CancelledEarly)
         {
+            // Same outcome as cancelling a running operation: the result completes without further values.
+            Result.OnCompleted();
             return Signal.None<Unit>();
         }
 

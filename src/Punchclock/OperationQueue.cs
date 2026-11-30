@@ -190,6 +190,12 @@ public class OperationQueue : IDisposable
             {
                 Debug.WriteLine("Cancelling {0}", id);
                 item.CancelledEarly = true;
+                if (!item.Started)
+                {
+                    // A running operation completes through TakeUntil; one that has not started would otherwise never terminate.
+                    item.CompleteResult();
+                }
+
                 cancelReplay.OnNext(value);
                 ScheduleOperations();
             },

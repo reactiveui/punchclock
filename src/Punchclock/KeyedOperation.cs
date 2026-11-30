@@ -24,6 +24,9 @@ internal abstract class KeyedOperation : IComparable<KeyedOperation>, IDisposabl
     /// </remarks>
     internal bool CancelledEarly { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the queue has begun evaluating this operation.</summary>
+    internal bool Started { get; set; }
+
     /// <summary>Gets the priority of this operation. Higher values indicate higher priority.</summary>
     /// <value>
     /// The priority value. Higher numbers are dequeued before lower numbers.
@@ -164,6 +167,11 @@ internal abstract class KeyedOperation : IComparable<KeyedOperation>, IDisposabl
         // See CompareTo documentation for design rationale.
         // Same-key operations carry the same RandomOrder, so they tie here and keep their FIFO order.
         return 0;
+    }
+
+    /// <summary>Completes the result stream of an operation that was cancelled before it started.</summary>
+    internal virtual void CompleteResult()
+    {
     }
 
     /// <summary>Evaluates the operation function and returns an observable stream.</summary>
