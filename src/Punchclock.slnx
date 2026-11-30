@@ -9,7 +9,6 @@
     <File Path="../.github/workflows/ci-build.yml" />
     <File Path="../.gitignore" />
     <File Path="../AGENTS.md" />
-    <File Path="../CLAUDE.md" />
     <File Path="../LICENSE" />
     <File Path="../README.md" />
     <File Path="analyzers.ruleset" />
