@@ -20,6 +20,7 @@
   <ItemGroup>
     <Compile Include="..\Punchclock.Tests\KeyedOperationTests.cs" Link="KeyedOperationTests.cs" />
     <Compile Include="..\Punchclock.Tests\KeyedOperationTests.Properties.cs" Link="KeyedOperationTests.Properties.cs" />
+    <Compile Include="..\Punchclock.Tests\KeyedOperationTests.EvaluateProperties.cs" Link="KeyedOperationTests.EvaluateProperties.cs" />
     <Compile Include="..\Punchclock.Tests\OperationQueueExtensionsTests.cs" Link="OperationQueueExtensionsTests.cs" />
     <Compile Include="..\Punchclock.Tests\OperationQueueTests.cs" Link="OperationQueueTests.cs" />
     <Compile Include="..\Punchclock.Tests\OperationQueueTests.Properties.cs" Link="OperationQueueTests.Properties.cs" />
