@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Authors>ReactiveUI and Contributors</Authors>
     <Company>ReactiveUI</Company>
-    <Copyright>Copyright (c) ReactiveUI and Contributors $([System.DateTime]::Now.ToString('yyyy'))</Copyright>
+    <Copyright>Copyright (c) ReactiveUI and Contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/reactiveui/punchclock/</PackageProjectUrl>
     <Description>Priority-based asynchronous operation queues with bounded concurrency and key-based serialization for ReactiveUI applications.</Description>
