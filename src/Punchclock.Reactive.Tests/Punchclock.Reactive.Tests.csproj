@@ -19,14 +19,17 @@
 
   <ItemGroup>
     <Compile Include="..\Punchclock.Tests\KeyedOperationTests.cs" Link="KeyedOperationTests.cs" />
+    <Compile Include="..\Punchclock.Tests\KeyedOperationTests.Properties.cs" Link="KeyedOperationTests.Properties.cs" />
     <Compile Include="..\Punchclock.Tests\OperationQueueExtensionsTests.cs" Link="OperationQueueExtensionsTests.cs" />
     <Compile Include="..\Punchclock.Tests\OperationQueueTests.cs" Link="OperationQueueTests.cs" />
     <Compile Include="..\Punchclock.Tests\PriorityQueueHelperTests.cs" Link="PriorityQueueHelperTests.cs" />
+    <Compile Include="..\Punchclock.Tests\PriorityQueueHelperTests.Properties.cs" Link="PriorityQueueHelperTests.Properties.cs" />
     <Compile Include="..\Punchclock.Tests\PriorityQueuePropertyTests.cs" Link="PriorityQueuePropertyTests.cs" />
     <Compile Include="..\Punchclock.Tests\PriorityQueueTests.cs" Link="PriorityQueueTests.cs" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="CsCheck" />
     <PackageReference Include="DynamicData" />
     <PackageReference Include="ReactiveUI.Primitives" />
     <PackageReference Include="ReactiveUI.Primitives.Reactive" />

@@ -12,7 +12,7 @@ using Unit = ReactiveUI.Primitives.RxVoid;
 namespace Punchclock.Tests;
 
 /// <summary>Tests for <see cref="KeyedOperation" /> and related functionality.</summary>
-public class KeyedOperationTests
+public partial class KeyedOperationTests
 {
     /// <summary>The default value emitted by helper observables.</summary>
     private const int DefaultValue = 42;

@@ -17,6 +17,7 @@
   <ItemGroup>
     <PackageReference Include="ReactiveUI.Primitives" />
     <PackageReference Include="DynamicData" />
+    <PackageReference Include="CsCheck" />
   </ItemGroup>
 
   <ItemGroup>
