@@ -13,7 +13,7 @@ using RxVoid = ReactiveUI.Primitives.RxVoid;
 namespace Punchclock.Tests;
 
 /// <summary>Tests for the operation queue.</summary>
-public class OperationQueueTests
+public partial class OperationQueueTests
 {
     /// <summary>Parameter name for the maximum concurrency argument.</summary>
     private const string MaximumConcurrent = "maximumConcurrent";
@@ -995,15 +995,17 @@ public class OperationQueueTests
         {
             using var queue = new OperationQueue(1);
             var completed = false;
+            Exception? observed = null;
 
             _ = queue.EnqueueObservableOperation<int>(
                     One,
                     static () => throw new InvalidOperationException("factory failed"))
-                .Subscribe();
+                .Subscribe(static _ => { }, error => observed = error);
 
             _ = queue.EnqueueObservableOperation(One, static () => Signal.Emit(FourtyTwo))
                 .Subscribe(value => completed = value == FourtyTwo);
 
+            await Assert.That(observed).IsTypeOf<InvalidOperationException>();
             await Assert.That(completed).IsTrue();
         }
     }

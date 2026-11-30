@@ -49,7 +49,19 @@ internal sealed class KeyedOperation<T> : KeyedOperation
         }
 
         var signal = CancelSignal ?? Signal.None<Unit>();
-        var ret = Func().TakeUntil(signal).Multicast(Result);
+        IObservable<T> source;
+        try
+        {
+            source = Func();
+        }
+        catch (Exception ex)
+        {
+            // Subscribers of Result would otherwise wait forever; the queue still releases the slot via the rethrow.
+            Result.OnError(ex);
+            throw;
+        }
+
+        var ret = source.TakeUntil(signal).Multicast(Result);
         _ = ret.Connect();
 
         return ret.Map(static _ => Unit.Default);

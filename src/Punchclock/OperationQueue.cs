@@ -367,6 +367,16 @@ public class OperationQueue : IDisposable
         }
         finally
         {
+            // Re-enqueueing assigns fresh heap sequence numbers. Pull out whatever is still queued too, so
+            // the deferred items keep their place ahead of later same-key operations (per-key FIFO).
+            if (deferred.Count > 0)
+            {
+                while (_pendingOperations.Count > 0)
+                {
+                    deferred.Add(_pendingOperations.Dequeue());
+                }
+            }
+
             for (var i = 0; i < deferred.Count; i++)
             {
                 _pendingOperations.Enqueue(deferred[i]);

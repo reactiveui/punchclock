@@ -22,6 +22,8 @@
     <Compile Include="..\Punchclock.Tests\KeyedOperationTests.Properties.cs" Link="KeyedOperationTests.Properties.cs" />
     <Compile Include="..\Punchclock.Tests\OperationQueueExtensionsTests.cs" Link="OperationQueueExtensionsTests.cs" />
     <Compile Include="..\Punchclock.Tests\OperationQueueTests.cs" Link="OperationQueueTests.cs" />
+    <Compile Include="..\Punchclock.Tests\OperationQueueTests.Properties.cs" Link="OperationQueueTests.Properties.cs" />
+    <Compile Include="..\Punchclock.Tests\OperationQueueTests.QueueRun.cs" Link="OperationQueueTests.QueueRun.cs" />
     <Compile Include="..\Punchclock.Tests\PriorityQueueHelperTests.cs" Link="PriorityQueueHelperTests.cs" />
     <Compile Include="..\Punchclock.Tests\PriorityQueueHelperTests.Properties.cs" Link="PriorityQueueHelperTests.Properties.cs" />
     <Compile Include="..\Punchclock.Tests\PriorityQueuePropertyTests.cs" Link="PriorityQueuePropertyTests.cs" />
