@@ -228,8 +228,8 @@ public partial class KeyedOperationTests
     [Test]
     public async Task CompareTo_KeyedAfterNonKeyed_ReturnsPositive()
     {
-        using var keyed = new KeyedOperation<int> { Priority = FirstOperationId, Key = "custom-key", Id = FirstOperationId, Func = static () => Signal.Emit(FirstOperationId) };
-        using var nonKeyed = new KeyedOperation<int> { Priority = FirstOperationId, Key = OperationQueue.DefaultKey, Id = SecondOperationId, Func = static () => Signal.Emit(SecondOperationId) };
+        using var keyed = CreateOperation(priority: FirstOperationId, key: "keyed", id: FirstOperationId);
+        using var nonKeyed = CreateOperation(priority: FirstOperationId, key: OperationQueue.DefaultKey, id: SecondOperationId);
 
         var result = keyed.CompareTo(nonKeyed);
         await Assert.That(result).IsGreaterThan(0);

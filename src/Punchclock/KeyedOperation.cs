@@ -61,7 +61,7 @@ internal abstract class KeyedOperation : IComparable<KeyedOperation>, IDisposabl
     /// <remarks>
     /// This computed property is a hot path - the JIT will inline the getter automatically.
     /// </remarks>
-    internal bool KeyIsDefault => string.IsNullOrEmpty(Key) || Key == OperationQueue.DefaultKey;
+    internal bool KeyIsDefault => IsDefaultKey(Key);
 
     /// <summary>Gets the random order value used for tie-breaking when <see cref="UseRandomTiebreak"/> is enabled.</summary>
     /// <value>
@@ -168,6 +168,13 @@ internal abstract class KeyedOperation : IComparable<KeyedOperation>, IDisposabl
         // Same-key operations carry the same RandomOrder, so they tie here and keep their FIFO order.
         return 0;
     }
+
+    /// <summary>Determines whether a key means the operation is not keyed.</summary>
+    /// <param name="key">The key to check.</param>
+    /// <returns>True when the key is null, empty or <see cref="OperationQueue.DefaultKey"/>; otherwise false.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static bool IsDefaultKey([System.Diagnostics.CodeAnalysis.NotNullWhen(false)] string? key) =>
+        string.IsNullOrEmpty(key) || key == OperationQueue.DefaultKey;
 
     /// <summary>Completes the result stream of an operation that was cancelled before it started.</summary>
     internal abstract void CompleteResult();

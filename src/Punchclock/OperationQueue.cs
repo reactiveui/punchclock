@@ -172,17 +172,16 @@ public class OperationQueue : IDisposable
 
         var id = Interlocked.Increment(ref _sequenceNumber);
         var cancelReplay = new ReplaySignal<TDontCare>();
-        var effectiveKey = string.IsNullOrEmpty(key) ? DefaultKey : key;
 
         var item = new KeyedOperation<T>
         {
-            Key = effectiveKey,
+            Key = key,
             Id = id,
             Priority = priority,
             CancelSignal = cancelReplay.Map(static _ => Unit.Default),
             Func = asyncCalculationFunc,
             UseRandomTiebreak = _randomizeEqualPriority,
-            RandomOrder = _randomizeEqualPriority ? GetRandomOrder(effectiveKey) : 0,
+            RandomOrder = _randomizeEqualPriority ? GetRandomOrder(key) : 0,
         };
 
         item.CancelSubscription = cancel.Subscribe(
@@ -238,7 +237,7 @@ public class OperationQueue : IDisposable
     /// <returns>An observable that produces the result of the async calculation.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<T> EnqueueObservableOperation<T>(int priority, Func<IObservable<T>> asyncCalculationFunc) =>
-        EnqueueObservableOperation(priority, DefaultKey, Signal.Silent<Unit>(), asyncCalculationFunc);
+        EnqueueObservableOperation(priority, string.Empty, Signal.Silent<Unit>(), asyncCalculationFunc);
 
     /// <summary>
     /// This method pauses the dispatch queue. Inflight operations will not
@@ -457,14 +456,14 @@ public class OperationQueue : IDisposable
     }
 
     /// <summary>Generates a tie-break value, deterministically when a seed was supplied.</summary>
-    /// <param name="key">The operation key, or <see cref="DefaultKey"/> for unkeyed operations.</param>
+    /// <param name="key">The operation key, or null, empty or <see cref="DefaultKey"/> for unkeyed operations.</param>
     /// <returns>A non-security pseudo-random ordering value.</returns>
-    private int GetRandomOrder(string key)
+    private int GetRandomOrder(string? key)
     {
         // Keyed operations share one value per key so equal-priority operations of the same key stay in
         // enqueue order. A per-operation value would shuffle them, and no comparer can both shuffle across
         // keys and keep per-key order unless same-key operations tie.
-        if (key != DefaultKey)
+        if (!KeyedOperation.IsDefaultKey(key))
         {
             return MixRandom(unchecked(_keyRandomSalt + (HashKey(key) * RandomSequenceMultiplier)));
         }
